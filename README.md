@@ -85,7 +85,9 @@ Agent Smith is made of **separate programs** that talk to each other:
 | | `mcp_tools_mbpp.py`, `mcp_tools_swebench.py` | the two MCP servers |
 | | `core/container.py` | starts and always removes the SWE-bench Docker container |
 | **Benchmark** | `run_benchmark.py`, `make_report.py` | runs the model × task grid; validates and builds the tables |
-| **Tests** | `practice/test_*.py`, `practice/attacks.py` | unit tests and sandbox escape attempts |
+| **REST API** | `api.py`, `db.py` | FastAPI service that starts the agent; SQLite storage of the runs |
+| **Tests** | `tests/test_*.py`, `.github/workflows/tests.yml` | unit tests (pytest) and continuous integration |
+| | `practice/test_*.py`, `practice/attacks.py` | older manual scripts and sandbox escape attempts |
 
 ## Agent loop
 
@@ -370,7 +372,57 @@ uv run python make_report.py --validate                           # validate + b
 Runs that are already finished are skipped, so the same command can be launched every day until
 the grid is complete. `--validate` needs the 42 grader (`moulinette`) in the parent folder.
 
-### Tests
+### REST API
+
+A small web service (FastAPI + SQLite) that starts the MBPP agent and saves every run in a
+database (`runs.db`, not committed).
+
+```bash
+uv run uvicorn api:app --reload
+```
+
+The interactive documentation is at http://127.0.0.1:8000/docs.
+
+| Method | Endpoint | What it does |
+|---|---|---|
+| `GET` | `/health` | checks that the service is up: `{"status": "ok"}` |
+| `GET` | `/models` | lists the models of `models.json` (provider and name, never keys) |
+| `POST` | `/runs` | starts the agent on a task, e.g. `{"task": "mbpp/2", "model": "..."}`; answers `201` with the new run |
+| `GET` | `/runs` | lists every run, newest first |
+| `GET` | `/runs/{id}` | one run: status (`pending`, `running`, `done`, `failed`), success, iterations, error |
+
+Protections:
+
+- **Background runs**: `POST /runs` answers at once; the agent runs afterwards in a separate
+  process (`subprocess` with a list of arguments, no shell), with a 10-minute time limit.
+- **SQL parameters**: every query uses `?` placeholders, so the user's input is never pasted into
+  the SQL text (no SQL injection).
+- **Clear error codes**: `400` for an unknown model or task, `404` for a run that does not exist,
+  `422` (automatic, from pydantic) for a missing field or a wrong type.
+- **MBPP tasks only**: the task must start with `mbpp/` and its file must exist inside
+  `benchmark/tasks`; a path that tries to leave that folder is refused.
+
+### Tests and continuous integration
+
+```bash
+uv run pytest -q tests/
+```
+
+47 unit tests, all in `tests/`. They need no network, no API keys and no Docker.
+
+| File | Tests | What it checks |
+|---|---|---|
+| `test_sandbox_security.py` | 5 | normal code works; imports, files outside the allowed folders and `__` attributes are blocked; `exit()` does not kill the sandbox |
+| `test_final_answer_source.py` | 5 | the source saved for `final_answer`: the latest definition wins, helpers are included, calls and failed blocks are not |
+| `test_safe_path.py` | 9 | `safe_path` (SWE-bench tools) accepts paths inside the repository and refuses the rest |
+| `test_llm_router.py` | 10 | the model router: daily-limit detection, a model disabled on 404 or daily limit, a short pause on a temporary 429, an error when every model is down |
+| `test_compact_history.py` | 6 | `compact_history`: old observations are shortened, recent ones and other messages are kept, running it twice changes nothing |
+| `test_api.py` | 12 | the REST API with FastAPI's `TestClient`, a temporary database and a fake agent: the 5 endpoints and the 400/404/422 errors |
+
+**Continuous integration**: GitHub Actions (`.github/workflows/tests.yml`) runs the tests on
+every push and pull request, on a clean Ubuntu machine (`uv sync`, then `uv run pytest -q tests/`).
+
+The older manual scripts are still in `practice/`:
 
 ```bash
 uv run python practice/test_core.py       # each test file runs on its own
@@ -441,13 +493,19 @@ My own work:
 - **Cost study**: I decided to add the cost analysis (cost per task and per solved task, with real
   paid prices), which was not required, because in a real project the cost of running an agent
   matters as much as its results.
+- **Tests and CI**: I decided to add them after the project was finished. AI proposed what to
+  test and wrote the tests; I ran them, set up the GitHub Actions workflow and fixed the git
+  problems.
+- **REST API**: I decided to add it because most junior job offers asked for REST APIs and SQL.
+  AI explained the theory and wrote the code step by step; I ran every step, tested it by hand
+  with invalid input, and found that a free model had been removed by its provider.
 
 ## Project Info
 
 | | |
 |---|---|
 | **Language** | Python 3.10 |
-| **Main libraries** | MCP Python SDK, OpenAI client, pydantic |
-| **Tools** | uv, Docker |
+| **Main libraries** | MCP Python SDK, OpenAI client, pydantic, FastAPI, SQLite |
+| **Tools** | uv, Docker, pytest, GitHub Actions |
 | **School** | 42 Madrid |
 | **Status** | ✅ Completed |

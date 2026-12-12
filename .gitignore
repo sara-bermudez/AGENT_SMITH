@@ -13,3 +13,4 @@ benchmark/results-mock/
 *.pyc
 .venv/
 runs.db
+CLAUDE.md
