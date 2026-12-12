@@ -272,6 +272,9 @@ The full report, with the setup, every table, the ablation, the limitations and 
 
 **8 of 15** runs of the grid were correct (53%), validated with the official grader.
 
+> **Note (December 2026):** OpenRouter has since removed the free version of Nemotron 3 Super.
+> These results were obtained in October 2026, when it was still available.
+
 **Ablation (MBPP, with vs. without the `run_tests` tool):** same accuracy (5/5), but **half the
 iterations** (1.2 vs 2.4) and **half the tokens**: with the tool, the agent tests and submits in
 the same step.

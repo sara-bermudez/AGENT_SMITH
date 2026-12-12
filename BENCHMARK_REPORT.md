@@ -118,6 +118,10 @@ The same agent, prompt and tools for every model. Only the model changes.
 | with tools (`run_tests`) | 5 | 5/5 | **1.2** | 737 | 112 | 1.2 |
 | without tools | 5 | 5/5 | 2.4 | 1,475 | 236 | 9.4 |
 
+> **Note (December 2026):** OpenRouter has since removed the free version of
+> Nemotron 3 Super. The results in this report were obtained in October 2026,
+> when it was still available.
+
 ---
 
 ## 3. Ablation: does the `run_tests` tool help?
@@ -285,3 +289,6 @@ The whole SWE-bench grid of these four models (10 runs) would cost about **$0.22
 
 *Prices change often and differ between providers; these numbers are an order of magnitude, not an
 exact bill. Rejected requests (HTTP 429) are not included, since providers do not charge them.*
+
+
+

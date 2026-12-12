@@ -8,11 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
-.venv
 .env
 benchmark/results-mock/
-__pycache__/
 *.pyc
 .venv/
-.env
-benchmark/results-mock/
+runs.db
