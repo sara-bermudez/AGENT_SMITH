@@ -51,26 +51,27 @@ def find_task_file(task: str) -> Path:
 def run_agent(run_id: int, task_file: Path, model: str, provider_url: str, key_env: str) -> None:
     """Run the MBPP agent as a separate process and save its result."""
     db.mark_running(run_id)
-    output = Path(tempfile.mkdtemp()) / "solution.json"
-    command = [
-        sys.executable, "-m", "agent_mbpp",
-        "--task-file", str(task_file),
-        "--output", str(output),
-        "--model-name", model,
-        "--provider-url", provider_url,
-        "--api-key-env", key_env,
-        "--no-fallback",
-    ]
-    try:
-        finished = subprocess.run(command, capture_output=True, text=True,
-                                  timeout=AGENT_TIMEOUT_SECONDS)
-    except subprocess.TimeoutExpired:
-        db.finish_run(run_id, "failed", None, None, "the agent took too long")
-        return
-    if not output.is_file():
-        db.finish_run(run_id, "failed", None, None, finished.stderr[-500:] or "no result")
-        return
-    result = json.loads(output.read_text())
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        output = Path(tmp_dir) / "solution.json"
+        command = [
+            sys.executable, "-m", "agent_mbpp",
+            "--task-file", str(task_file),
+            "--output", str(output),
+            "--model-name", model,
+            "--provider-url", provider_url,
+            "--api-key-env", key_env,
+            "--no-fallback",
+        ]
+        try:
+            finished = subprocess.run(command, capture_output=True, text=True,
+                                      timeout=AGENT_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            db.finish_run(run_id, "failed", None, None, "the agent took too long")
+            return
+        if not output.is_file():
+            db.finish_run(run_id, "failed", None, None, finished.stderr[-500:] or "no result")
+            return
+        result = json.loads(output.read_text())
     db.finish_run(run_id, "done", result.get("success"), result.get("iterations"),
                   result.get("error"))
 

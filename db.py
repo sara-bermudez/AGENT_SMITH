@@ -59,17 +59,3 @@ def finish_run(run_id: int, status: str, success: bool | None,
             "UPDATE runs SET status = ?, success = ?, iterations = ?, error = ? WHERE id = ?",
             (status, success, iterations, error, run_id),
         )
-
-
-def mark_running(run_id: int) -> None:
-    with connect() as conn:
-        conn.execute("UPDATE runs SET status = 'running' WHERE id = ?", (run_id,))
-
-
-def finish_run(run_id: int, status: str, success: bool | None,
-               iterations: int | None, error: str | None) -> None:
-    with connect() as conn:
-        conn.execute(
-            "UPDATE runs SET status = ?, success = ?, iterations = ?, error = ? WHERE id = ?",
-            (status, success, iterations, error, run_id),
-        )
