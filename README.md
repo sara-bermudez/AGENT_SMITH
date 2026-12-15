@@ -215,7 +215,7 @@ model's code:  run_tests("sympy/core/tests/test_symbol.py")
   prompt always matches the real tools.
 - **The MCP client** is synchronous for the rest of the code, but the MCP library is
   asynchronous: an **event loop runs in its own thread** for the whole task and keeps the
-  connection open; each call is handed to it and waited for (300 s at most).
+  connection open; each call is handed to it and waited for (330 s at most).
 - **Errors become text.** A failing tool returns `Tool error: ...`, which the model reads in
   its Observation.
 

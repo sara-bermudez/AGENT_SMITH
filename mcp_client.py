@@ -10,7 +10,8 @@ from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
 from mcp.types import TextContent, Tool
 
-CALL_TIMEOUT_SECONDS = 300.0
+# longer than the server's COMMAND_TIMEOUT (300 s), so its error message can arrive
+CALL_TIMEOUT_SECONDS = 330.0
 
 
 class McpClientManager:
