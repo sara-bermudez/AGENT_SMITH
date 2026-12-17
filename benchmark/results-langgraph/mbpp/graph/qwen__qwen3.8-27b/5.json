@@ -1,0 +1,29 @@
+{
+  "task_id": "409",
+  "benchmark": "mbpp",
+  "success": true,
+  "solution": "def min_product_tuple(list1):\n    return min(a * b for a, b in list1)",
+  "iterations": 1,
+  "total_requests": 1,
+  "total_input_tokens": 155,
+  "total_output_tokens": 28,
+  "total_time_seconds": 1.4207919209984539,
+  "steps": [
+    {
+      "step": 1,
+      "input_tokens": 155,
+      "output_tokens": 28,
+      "request_time_ms": 183.3942820012453,
+      "timestamp": "2026-12-17T13:09:05.127998",
+      "api_url": "https://api.groq.com/openai/v1",
+      "model_name": "qwen/qwen3.8-27b",
+      "llm_output": "```python\ndef min_product_tuple(list1):\n    return min(a * b for a, b in list1)\n```",
+      "sandbox_input": "",
+      "sandbox_output": "",
+      "retries": 0
+    }
+  ],
+  "system_prompt": "You are an expert Python programmer.\nWrite the function that solves the task, with exactly the given signature.\nReply with ONE ```python code block and nothing else. Do not include the tests.",
+  "error": null,
+  "timestamp": "2026-12-17T13:09:06.361659"
+}

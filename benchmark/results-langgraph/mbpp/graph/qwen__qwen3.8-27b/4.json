@@ -1,0 +1,29 @@
+{
+  "task_id": "4",
+  "benchmark": "mbpp",
+  "success": true,
+  "solution": "def heap_queue_largest(nums, n):\n    import heapq\n    # Use heapq.nlargest to get the n largest elements in descending order\n    return sorted(heapq.nlargest(n, nums), reverse=True)",
+  "iterations": 1,
+  "total_requests": 1,
+  "total_input_tokens": 210,
+  "total_output_tokens": 52,
+  "total_time_seconds": 1.6640683570003603,
+  "steps": [
+    {
+      "step": 1,
+      "input_tokens": 210,
+      "output_tokens": 52,
+      "request_time_ms": 208.74851700136787,
+      "timestamp": "2026-12-17T13:09:01.609480",
+      "api_url": "https://api.groq.com/openai/v1",
+      "model_name": "qwen/qwen3.8-27b",
+      "llm_output": "```python\ndef heap_queue_largest(nums, n):\n    import heapq\n    # Use heapq.nlargest to get the n largest elements in descending order\n    return sorted(heapq.nlargest(n, nums), reverse=True)\n```",
+      "sandbox_input": "",
+      "sandbox_output": "",
+      "retries": 0
+    }
+  ],
+  "system_prompt": "You are an expert Python programmer.\nWrite the function that solves the task, with exactly the given signature.\nReply with ONE ```python code block and nothing else. Do not include the tests.",
+  "error": null,
+  "timestamp": "2026-12-17T13:09:03.061229"
+}
