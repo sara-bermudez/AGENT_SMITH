@@ -430,6 +430,111 @@ uv run python practice/test_core.py       # each test file runs on its own
 uv run python practice/attacks.py         # sandbox escape attempts: all must be blocked
 ```
 
+## Multi-agent version (LangGraph)
+
+A second version of the MBPP solver, in `agent_langgraph/`, built with LangGraph after the main
+project. Instead of one agent in a loop, three nodes share one state, and each node has one job.
+
+```
+START ──→ coder ──→ tester ──→ approved, or 3 rounds? ── yes ──→ END
+            ↑                            │ no
+            └───────── critic ←──────────┘
+```
+
+- **coder** (LLM): writes the function. From round 2, it also gets the test errors and the
+  critic's advice.
+- **tester** (no LLM): runs every test in the sandbox. If all pass, `approved = True`;
+  otherwise the errors go to `feedback`.
+- **critic** (LLM): reads the task, all the tests, the code and the errors, and gives 1-3
+  sentences of advice. It never writes code. It can use a different model from the coder.
+- **Maximum 3 rounds** (3 coder calls), so a failing task cannot use tokens forever.
+
+### Files
+
+| File | What it does | Reused from Agent Smith |
+|---|---|---|
+| `state.py` | the shared state: `task`, `test_imports`, `tests`, `code`, `feedback`, `advice`, `approved`, `rounds` | — |
+| `coder.py` | the coder node (`make_coder(router)`) | `LLMRouter` (`core/llm_router.py`, `models.json`), `extract_code` (`core/extraction.py`) |
+| `tester.py` | the tester node | `Sandbox` (`core/sandbox.py`), `sandbox_template.json`, `_run_one_test` (`mcp_tools_mbpp.py`) |
+| `critic.py` | the critic node (`make_critic(router)`) | `LLMRouter` |
+| `graph.py` | connects the nodes; `next_step` decides "again" or "end" | — |
+| `try_coder.py`, `try_tester.py`, `try_graph.py`, `try_loop.py` | try one node, or the whole graph, by hand | — |
+| `pick_tasks.py` | picks 30 MBPP tasks with a fixed seed (42) from the grader's `test` split, without the 5 benchmark tasks | — |
+| `benchmark.py` | the graph with one model (qwen) on the 5 benchmark tasks | the grader validation (`make_report.py`) |
+| `benchmark_multi.py` | small coder + stronger critic, compared with Agent Smith using the same small model; finished runs are skipped, so it can continue another day | the grader validation (`make_report.py`), Agent Smith runs (`run_benchmark.py`) |
+
+Tests: `tests/test_langgraph.py` (9 tests, fake LLM, real sandbox).
+
+### Results
+
+Setup: coder `nemotron-3.5-lightning` (the cheapest model), critic `qwen3.8-27b`, maximum 400
+tokens per call, one run per task, every solution checked with the official grader. Cost =
+paid prices of [`BENCHMARK_REPORT.md`](BENCHMARK_REPORT.md) (section 6.1); the real cost was 0
+(free tiers).
+
+**The 5 benchmark tasks** (averages per task):
+
+| Version | Correct | Rounds / iterations | Critic calls (total) | Input tokens | Output tokens | Cost per task |
+|---|---|---|---|---|---|---|
+| Multi-agent: lightning coder + qwen critic | 5/5 | 1.0 | 0 | 165 | 49 | $0.000010 |
+| Agent Smith + lightning (same model) | 5/5 | 2.0 | — | 1,286 | 145 | $0.000050 |
+| Agent Smith + qwen (October, tools) | 5/5 | 1.2 | — | 737 | 112 | $0.001038 |
+
+The small coder solved the 5 tasks in the first round, so the critic was never called.
+
+**30 sampled tasks: in progress (10/30)**. The free OpenRouter quota (50 requests per day) ran
+out after 10 tasks. Averages over these 10 tasks:
+
+| Version | Correct | Rounds / iterations | Critic calls (total) | Input tokens | Output tokens | Cost per task |
+|---|---|---|---|---|---|---|
+| Multi-agent: lightning coder + qwen critic | 9/10 | 1.2 | 2 | 262 | 121 | $0.000096 |
+| Agent Smith + lightning (same model) | 8/10 | 2.7 | — | 2,037 | 349 | $0.000093 |
+
+- Both versions failed task 77. Only Agent Smith failed task 103.
+- The cost per task is almost the same, for different reasons: Agent Smith reads more tokens of
+  the cheap model; the multi-agent version reads fewer, but each critic call uses qwen, about
+  30 times more expensive. Task 77 alone cost more than the other 9 tasks together.
+- These numbers include the old result of task 77 (see below).
+
+### Task 77: a critic that trusted the wrong source
+
+The task says *"find the difference between sum of even and odd digits"*, but the tests expect
+`True` or `False`.
+
+1. Round 1: the coder returned `even_sum != odd_sum` (a boolean). It failed one test.
+2. The critic advised returning `even_sum - odd_sum`, following the task text. The coder did,
+   and returned a number: further from what the tests expect.
+3. The critic then advised `even_sum > odd_sum`. It failed too. After 3 rounds: not solved.
+
+The critic only saw the failed tests, and nothing told it which source to trust. **Fix:** its
+prompt now says that the tests are the source of truth, and it now receives all the tests, not
+only the failed ones. The old result is kept in `benchmark/results-langgraph/mbpp30/critic-v1/`.
+**Task 77 has not been run again yet**, so whether the fix helps is still unknown.
+
+### Limitations
+
+- 10 tasks are too few to say which version is better: the difference is one task.
+- One run per task: an LLM does not always give the same answer.
+- The two versions do not only differ in architecture: the multi-agent coder has a much shorter
+  prompt (it only writes a function), which explains most of the token difference.
+
+### Running it
+
+API keys in `.env`, and Docker running for the grader validation.
+
+```bash
+uv run pytest -q tests/test_langgraph.py                          # tests (no network, no keys)
+uv run python -m agent_langgraph.try_loop                         # whole loop with a fake LLM (free)
+uv run python -m agent_langgraph.try_tester                       # the tester alone (no LLM)
+uv run python -m agent_langgraph.try_graph 3                      # the graph on task 3 (real LLM)
+uv run python -m agent_langgraph.pick_tasks                       # create benchmark/tasks/mbpp30
+uv run python -m agent_langgraph.benchmark_multi                  # 5 benchmark tasks
+uv run python -m agent_langgraph.benchmark_multi --tasks mbpp30   # 30 tasks (continues where it stopped)
+```
+
+Results: `benchmark/results-langgraph/<tasks>/MULTI_AGENT_RESULTS.md` (tables) and
+`multi_agent_summary.json` (task by task). The October results are never changed.
+
 ## Key concepts
 
 - **Code as action**: instead of choosing from a fixed list of actions, the model writes Python
@@ -500,13 +605,18 @@ My own work:
 - **REST API**: I decided to add it because most junior job offers asked for REST APIs and SQL.
   AI explained the theory and wrote the code step by step; I ran every step, tested it by hand
   with invalid input, and found that a free model had been removed by its provider.
+- **Multi-agent version (LangGraph)**: I decided to build it, designed the shared state and the
+  nodes (coder, tester, critic), and asked for each step: a cheap coder model so that the critic
+  would be used, 30 tasks with a fixed seed, and the same small model for Agent Smith so the
+  comparison is fair. AI wrote the code and the tests, and suggested the critic fix after task
+  77; I decided to apply it, and to re-run only task 77 while keeping its old result.
 
 ## Project Info
 
 | | |
 |---|---|
 | **Language** | Python 3.10 |
-| **Main libraries** | MCP Python SDK, OpenAI client, pydantic, FastAPI, SQLite |
+| **Main libraries** | MCP Python SDK, OpenAI client, pydantic, FastAPI, SQLite, LangGraph |
 | **Tools** | uv, Docker, pytest, GitHub Actions |
 | **School** | 42 Madrid |
-| **Status** | ✅ Completed |
+| **Status** | ✅ Completed (multi-agent version: benchmark in progress, 10/30 tasks) |
