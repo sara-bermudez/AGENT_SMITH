@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_langgraph.critic import build_messages
 from agent_langgraph.graph import MAX_ROUNDS, build_graph, next_step
 
 GOOD = "```python\ndef double(x):\n    return x * 2\n```"
@@ -73,3 +74,19 @@ def test_reply_without_code_is_rejected():
     final = run_graph(router)
     assert final["rounds"] == 2
     assert "no Python code block" in router.prompts[1]
+
+
+# ---------- Part C: what the critic reads ----------
+
+def test_critic_sees_all_the_tests_not_only_the_failed_ones():
+    state = {
+        "task": "Find the difference between the sums of even and odd digits.",
+        "test_imports": ["import math"],
+        "tests": ["assert is_Diff(12345) == False", "assert is_Diff(1212112) == True"],
+        "code": "def is_Diff(n):\n    return 0", "advice": "", "approved": False, "rounds": 1,
+        "feedback": "FAILED: assert is_Diff(1212112) == True",          # only ONE test failed
+    }
+    system, user = build_messages(state)
+    assert "trust the tests" in system["content"]
+    assert "import math" in user["content"]
+    assert "assert is_Diff(12345) == False" in user["content"]       # the test that passed too
