@@ -21,6 +21,7 @@ def load_state(path: Path) -> State:
         tests=task.test_list,
         code="",
         feedback="",
+        advice="",
         approved=False,
         rounds=0,
     )

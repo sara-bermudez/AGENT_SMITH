@@ -1,0 +1,143 @@
+{
+  "multi_agent": [
+    {
+      "task": "2",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 172,
+      "output_tokens": 37,
+      "cost": 8.739999999999998e-06
+    },
+    {
+      "task": "3",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 113,
+      "output_tokens": 59,
+      "cost": 9.905000000000001e-06
+    },
+    {
+      "task": "4",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 203,
+      "output_tokens": 45,
+      "cost": 1.0474999999999999e-05
+    },
+    {
+      "task": "5",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 151,
+      "output_tokens": 58,
+      "cost": 1.0735e-05
+    },
+    {
+      "task": "6",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 185,
+      "output_tokens": 46,
+      "cost": 1.0145e-05
+    }
+  ],
+  "agent_smith_lightning": [
+    {
+      "task": "2",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 586,
+      "output_tokens": 87,
+      "cost": 2.509e-05
+    },
+    {
+      "task": "3",
+      "correct": true,
+      "rounds": 3,
+      "critic_calls": 0,
+      "input_tokens": 1932,
+      "output_tokens": 307,
+      "cost": 8.514000000000001e-05
+    },
+    {
+      "task": "4",
+      "correct": true,
+      "rounds": 3,
+      "critic_calls": 0,
+      "input_tokens": 2054,
+      "output_tokens": 108,
+      "cost": 6.431e-05
+    },
+    {
+      "task": "5",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 566,
+      "output_tokens": 80,
+      "cost": 2.375e-05
+    },
+    {
+      "task": "6",
+      "correct": true,
+      "rounds": 2,
+      "critic_calls": 0,
+      "input_tokens": 1291,
+      "output_tokens": 144,
+      "cost": 4.9555e-05
+    }
+  ],
+  "agent_smith_qwen_october": [
+    {
+      "task": "2",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 613,
+      "output_tokens": 95,
+      "cost": 0.0008704000000000001
+    },
+    {
+      "task": "3",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 551,
+      "output_tokens": 133,
+      "cost": 0.0009727999999999999
+    },
+    {
+      "task": "4",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 646,
+      "output_tokens": 87,
+      "cost": 0.0008648000000000001
+    },
+    {
+      "task": "5",
+      "correct": true,
+      "rounds": 2,
+      "critic_calls": 0,
+      "input_tokens": 1266,
+      "output_tokens": 105,
+      "cost": 0.0014328
+    },
+    {
+      "task": "6",
+      "correct": true,
+      "rounds": 1,
+      "critic_calls": 0,
+      "input_tokens": 609,
+      "output_tokens": 141,
+      "cost": 0.0010512
+    }
+  ]
+}

@@ -7,6 +7,7 @@ class State(TypedDict):
     test_imports: list[str]   # imports that the tests need (often empty)
     tests: list[str]   # the assert lines
     code: str          # latest code from the coder
-    feedback: str      # test errors from the reviewer ("" at the start)
+    feedback: str      # test errors from the tester ("" at the start)
+    advice: str        # how to fix the code, from the critic ("" at the start)
     approved: bool
     rounds: int

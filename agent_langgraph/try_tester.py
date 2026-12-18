@@ -1,5 +1,5 @@
-"""Try the reviewer node alone, without a graph: uv run python -m agent_langgraph.try_reviewer"""
-from agent_langgraph.reviewer import reviewer
+"""Try the tester node alone, without a graph: uv run python -m agent_langgraph.try_tester"""
+from agent_langgraph.tester import tester
 from agent_langgraph.try_coder import TASK_FILE, load_state
 
 GOOD_CODE = """def similar_elements(test_tup1, test_tup2):
@@ -12,7 +12,7 @@ def main() -> None:
     for name, code in (("GOOD", GOOD_CODE), ("BROKEN", BROKEN_CODE)):
         state = load_state(TASK_FILE)
         state["code"] = code                  # we play the role of the coder
-        update = reviewer(state)
+        update = tester(state)
         print(f"--- {name} code ---")
         print(f"approved: {update['approved']}")
         print(f"feedback:\n{update['feedback'] or '(empty)'}\n")

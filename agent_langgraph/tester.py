@@ -1,4 +1,4 @@
-"""The reviewer node: runs the tests in the sandbox and writes the errors in the tray. No LLM."""
+"""The tester node: runs the tests in the sandbox and writes the errors in the tray. No LLM."""
 from agent_langgraph.state import State
 from core.models_public import SandboxConfig
 from core.sandbox import Sandbox
@@ -8,7 +8,7 @@ from mcp_tools_mbpp import SANDBOX_CONFIG_FILE, _run_one_test
 RESTART_ERRORS = ("TimeoutError", "SandboxCrash")
 
 
-def reviewer(state: State) -> dict:
+def tester(state: State) -> dict:
     """Approve the code if every test passes; otherwise explain the errors in feedback."""
     if not state["code"]:
         return {"approved": False, "feedback": "Your reply had no Python code block."}

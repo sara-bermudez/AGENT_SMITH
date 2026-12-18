@@ -418,7 +418,7 @@ uv run pytest -q tests/
 | `test_llm_router.py` | 10 | the model router: daily-limit detection, a model disabled on 404 or daily limit, a short pause on a temporary 429, an error when every model is down |
 | `test_compact_history.py` | 6 | `compact_history`: old observations are shortened, recent ones and other messages are kept, running it twice changes nothing |
 | `test_api.py` | 12 | the REST API with FastAPI's `TestClient`, a temporary database and a fake agent: the 5 endpoints and the 400/404/422 errors |
-| `test_langgraph.py` | 8 | the LangGraph version with a fake LLM and the real sandbox: the decision after the reviewer, the feedback loop and the maximum of 3 rounds |
+| `test_langgraph.py` | 8 | the LangGraph version with a fake LLM and the real sandbox: the decision after the tester, the feedback loop with the critic and the maximum of 3 rounds |
 
 **Continuous integration**: GitHub Actions (`.github/workflows/tests.yml`) runs the tests on
 every push and pull request, on a clean Ubuntu machine (`uv sync`, then `uv run pytest -q tests/`).

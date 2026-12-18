@@ -5,6 +5,7 @@ import pytest
 from agent_langgraph.graph import MAX_ROUNDS, build_graph, next_step
 
 GOOD = "```python\ndef double(x):\n    return x * 2\n```"
+ADVICE = "Multiply, do not add."
 BROKEN = "```python\ndef double(x):\n    return x + 2\n```"
 
 
@@ -25,7 +26,7 @@ def run_graph(router):
     return build_graph(router).invoke({
         "task": "Write a function that doubles a number.",
         "test_imports": [], "tests": ["assert double(5) == 10"],
-        "code": "", "feedback": "", "approved": False, "rounds": 0,
+        "code": "", "feedback": "", "advice": "", "approved": False, "rounds": 0,
     })
 
 
@@ -49,23 +50,26 @@ def test_good_code_is_approved_in_one_round():
     assert final["rounds"] == 1
 
 
-def test_coder_fixes_its_code_with_the_feedback():
-    router = FakeRouter(BROKEN, GOOD)
+def test_coder_fixes_its_code_with_the_feedback_and_the_advice():
+    router = FakeRouter(BROKEN, ADVICE, GOOD)                # coder, critic, coder
     final = run_graph(router)
     assert final["approved"] is True
     assert final["rounds"] == 2
-    assert "your function returned 7" in router.prompts[1]   # the errors reached the LLM
+    assert "your function returned 7" in router.prompts[1]   # the errors reached the critic
+    assert "your function returned 7" in router.prompts[2]   # ...and the coder
+    assert ADVICE in router.prompts[2]                       # the advice reached the coder
 
 
 def test_stops_after_max_rounds():
-    router = FakeRouter(*[BROKEN] * (MAX_ROUNDS + 1))        # one extra reply: it must not be used
+    router = FakeRouter(*[BROKEN, ADVICE] * (MAX_ROUNDS + 1))    # extra replies: must not be used
     final = run_graph(router)
     assert final["approved"] is False
-    assert len(router.prompts) == MAX_ROUNDS
+    assert final["rounds"] == MAX_ROUNDS
+    assert len(router.prompts) == MAX_ROUNDS * 2 - 1         # no critic after the last round
 
 
 def test_reply_without_code_is_rejected():
-    router = FakeRouter("Sorry, I can't.", GOOD)
+    router = FakeRouter("Sorry, I can't.", ADVICE, GOOD)
     final = run_graph(router)
     assert final["rounds"] == 2
     assert "no Python code block" in router.prompts[1]

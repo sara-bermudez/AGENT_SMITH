@@ -1,0 +1,29 @@
+{
+  "task_id": "409",
+  "benchmark": "mbpp",
+  "success": true,
+  "solution": "def min_product_tuple(list1):\n    min_prod = float('inf')\n    for a, b in list1:\n        prod = a * b\n        if prod < min_prod:\n            min_prod = prod\n    return min_prod",
+  "iterations": 1,
+  "total_requests": 1,
+  "total_input_tokens": 151,
+  "total_output_tokens": 58,
+  "total_time_seconds": 2.4579058020026423,
+  "steps": [
+    {
+      "step": 1,
+      "input_tokens": 151,
+      "output_tokens": 58,
+      "request_time_ms": 1066.9345989954309,
+      "timestamp": "2026-12-18T13:32:40.698918",
+      "api_url": "https://openrouter.ai/api/v1",
+      "model_name": "nvidia/nemotron-3.5-lightning:free",
+      "llm_output": "```python\ndef min_product_tuple(list1):\n    min_prod = float('inf')\n    for a, b in list1:\n        prod = a * b\n        if prod < min_prod:\n            min_prod = prod\n    return min_prod\n```",
+      "sandbox_input": "",
+      "sandbox_output": "",
+      "retries": 0
+    }
+  ],
+  "system_prompt": "You are an expert Python programmer.\nWrite the function that solves the task, with exactly the given signature.\nReply with ONE ```python code block and nothing else. Do not include the tests.",
+  "error": null,
+  "timestamp": "2026-12-18T13:32:42.084840"
+}
