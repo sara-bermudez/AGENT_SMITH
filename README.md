@@ -435,6 +435,8 @@ uv run python practice/attacks.py         # sandbox escape attempts: all must be
 A second version of the MBPP solver, in `agent_langgraph/`, built with LangGraph after the main
 project. Instead of one agent in a loop, three nodes share one state, and each node has one job.
 
+**The main difference: in Agent Smith the model decides the next step; here the graph decides.**
+
 ```
 START ──→ coder ──→ tester ──→ approved, or 3 rounds? ── yes ──→ END
             ↑                            │ no
@@ -605,11 +607,12 @@ My own work:
 - **REST API**: I decided to add it because most junior job offers asked for REST APIs and SQL.
   AI explained the theory and wrote the code step by step; I ran every step, tested it by hand
   with invalid input, and found that a free model had been removed by its provider.
-- **Multi-agent version (LangGraph)**: I decided to build it, designed the shared state and the
-  nodes (coder, tester, critic), and asked for each step: a cheap coder model so that the critic
-  would be used, 30 tasks with a fixed seed, and the same small model for Agent Smith so the
-  comparison is fair. AI wrote the code and the tests, and suggested the critic fix after task
-  77; I decided to apply it, and to re-run only task 77 while keeping its old result.
+- **Multi-agent version (LangGraph)**: I decided to build it to compare an agent that chooses
+  its own steps with a fixed workflow, and to add an LLM critic (the first reviewer, without an
+  LLM, became the tester). AI proposed the design and wrote the code and the tests; I reviewed
+  and understood every file line by line, chose a cheap coder model so the critic would be used,
+  a fixed seed for the 30 tasks and the same small model for Agent Smith. After task 77, AI
+  suggested the critic fix; I decided to apply it and to keep the old result to compare.
 
 ## Project Info
 
