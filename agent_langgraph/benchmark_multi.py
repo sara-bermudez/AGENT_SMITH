@@ -1,11 +1,15 @@
 """Multi-agent benchmark: a small coder + a stronger critic on the 5 MBPP tasks, compared with
 Agent Smith (my agent) using the same small model.
 
-    uv run python -m agent_langgraph.benchmark_multi
+    uv run python -m agent_langgraph.benchmark_multi                         # the 5 October tasks
+    uv run python -m agent_langgraph.benchmark_multi --tasks mbpp30          # the 30 sampled tasks
 
-Results: benchmark/results-langgraph/mbpp/ (the October results are only read, never changed).
+Results: benchmark/results-langgraph/<tasks>/ (the October results are only read, never changed).
+Runs already finished are skipped, so a stopped run can be launched again.
 """
+import argparse
 import json
+import sys
 import time
 from dataclasses import asdict, dataclass
 
@@ -15,7 +19,7 @@ from agent_langgraph.benchmark import MeteredRouter
 from agent_langgraph.coder import SYSTEM_PROMPT
 from agent_langgraph.graph import build_graph
 from agent_langgraph.try_coder import load_state
-from core.llm_router import LLMRouter
+from core.llm_router import LLMRouter, NoCandidateError
 from core.model_config import build_candidates, load_models_config
 from core.models_public import MBPPTaskInput, SolutionOutput, StepMetrics
 from make_report import BENCHMARK_DIR, DEFAULT_MOULINETTE, cached_verdict, validate
@@ -23,7 +27,7 @@ from run_benchmark import ModelToRun, is_finished, run_one
 
 CODER_MODEL = "nvidia/nemotron-3.5-lightning:free"     # small and cheap: it should fail sometimes
 CRITIC_MODEL = "qwen/qwen3.8-27b"                      # stronger: it explains the errors
-TASKS_DIR = BENCHMARK_DIR / "tasks" / "mbpp"
+TASKS_DIR = BENCHMARK_DIR / "tasks" / "mbpp"            # changed by --tasks
 OUT_DIR = BENCHMARK_DIR / "results-langgraph" / "mbpp"
 OCTOBER_DIR = BENCHMARK_DIR / "results" / "mbpp" / "tools" / "qwen__qwen3.8-27b"
 # Paid prices in $ per 1M tokens (input, output), from BENCHMARK_REPORT.md section 6.1
@@ -67,8 +71,11 @@ def folder(model: str) -> str:
 
 
 def run_graph(task_id: str, coder_router: LLMRouter, critic_router: LLMRouter) -> TaskResult:
-    """Run the multi-agent graph on one task, save it and check it with the moulinette."""
+    """Run the multi-agent graph on one task, save it and check it. Skipped if already done."""
     task_file = TASKS_DIR / f"{task_id}.json"
+    result_file = OUT_DIR / "multi-agent" / folder(CODER_MODEL) / f"{task_id}.json"
+    if is_finished(result_file):
+        return read_result(task_id, result_file, has_critic=True)
     coder, critic = MeteredRouter(coder_router), MeteredRouter(critic_router)
     start = time.perf_counter()
     final = build_graph(coder, critic).invoke(load_state(task_file))
@@ -83,21 +90,22 @@ def run_graph(task_id: str, coder_router: LLMRouter, critic_router: LLMRouter) -
         total_output_tokens=sum(s.output_tokens for s in steps),
         total_time_seconds=seconds, steps=steps, system_prompt=SYSTEM_PROMPT,
         error=None if final["approved"] else final["feedback"])
-    result_file = OUT_DIR / "multi-agent" / folder(CODER_MODEL) / f"{task_id}.json"
     result_file.parent.mkdir(parents=True, exist_ok=True)
     result_file.write_text(result.model_dump_json(indent=2))
-    return TaskResult(task_id, validate("mbpp", task_file, result_file, DEFAULT_MOULINETTE),
-                      final["rounds"], len(critic.steps), result.total_input_tokens,
-                      result.total_output_tokens, cost_of(steps))
+    return read_result(task_id, result_file, has_critic=True)
 
 
-def read_agent_smith(task_id: str, result_file) -> TaskResult:
-    """One Agent Smith run, as a row of the same table."""
+def read_result(task_id: str, result_file, has_critic: bool = False) -> TaskResult:
+    """One saved run (multi-agent or Agent Smith) as a row of the table; validated if needed.
+
+    Agent Smith has no critic, so its qwen calls are never counted as critic calls.
+    """
     data = SolutionOutput.model_validate_json(result_file.read_text())
     correct = cached_verdict(result_file)
     if correct is None:
         correct = validate("mbpp", TASKS_DIR / f"{task_id}.json", result_file, DEFAULT_MOULINETTE)
-    return TaskResult(task_id, correct, data.iterations, 0, data.total_input_tokens,
+    critic_calls = sum(CRITIC_MODEL in s.model_name for s in data.steps) if has_critic else 0
+    return TaskResult(task_id, correct, data.iterations, critic_calls, data.total_input_tokens,
                       data.total_output_tokens, cost_of(data.steps))
 
 
@@ -108,11 +116,15 @@ def run_agent_smith(task_id: str) -> TaskResult:
         model = ModelToRun("openrouter", CODER_MODEL, "https://openrouter.ai/api/v1",
                            "OPENROUTER_API_KEY")
         run_one("mbpp", model, TASKS_DIR / f"{task_id}.json", result_file, no_tools=False)
-    return read_agent_smith(task_id, result_file)
+    if not is_finished(result_file):                  # the LLM was not available (daily limit?)
+        raise NoCandidateError(f"Agent Smith could not run task {task_id} (see its stderr.log)")
+    return read_result(task_id, result_file)
 
 
 def summary_row(name: str, rows: list[TaskResult]) -> str:
     n = len(rows)
+    if n == 0:
+        return f"| {name} | no runs | | | | | |"
     correct = ("not checked" if any(r.correct is None for r in rows)
                else f"{sum(bool(r.correct) for r in rows)}/{n}")
     return (f"| {name} | {correct} | {sum(r.rounds for r in rows) / n:.1f} "
@@ -122,22 +134,40 @@ def summary_row(name: str, rows: list[TaskResult]) -> str:
 
 
 def main() -> None:
+    global TASKS_DIR, OUT_DIR
+    parser = argparse.ArgumentParser(description="Multi-agent graph vs Agent Smith on MBPP.")
+    parser.add_argument("--tasks", default="mbpp", help="Folder in benchmark/tasks (default: mbpp)")
+    tasks = parser.parse_args().tasks
+    TASKS_DIR = BENCHMARK_DIR / "tasks" / tasks
+    OUT_DIR = BENCHMARK_DIR / "results-langgraph" / tasks
     load_dotenv()
     coder_router, critic_router = router_for(CODER_MODEL), router_for(CRITIC_MODEL)
-    task_ids = sorted(path.stem for path in TASKS_DIR.glob("*.json"))
+    task_ids = sorted((path.stem for path in TASKS_DIR.glob("*.json")), key=int)
 
     graph_rows, smith_rows, october_rows = [], [], []
     for task_id in task_ids:
-        graph_rows.append(run_graph(task_id, coder_router, critic_router))
-        smith_rows.append(run_agent_smith(task_id))
-        october_rows.append(read_agent_smith(task_id, OCTOBER_DIR / f"{task_id}.json"))
-        print(f"task {task_id}: graph {graph_rows[-1]} | agent smith {smith_rows[-1]}")
+        try:
+            graph = run_graph(task_id, coder_router, critic_router)
+            smith = run_agent_smith(task_id)
+        except NoCandidateError as exc:               # e.g. daily quota used up: stop cleanly
+            print(f"STOP at task {task_id}: {exc}\nLaunch the same command again later: "
+                  "finished runs are skipped.", file=sys.stderr)
+            break
+        graph_rows.append(graph)
+        smith_rows.append(smith)
+        october_file = OCTOBER_DIR / f"{task_id}.json"
+        if october_file.exists():                     # only the 5 October tasks have one
+            october_rows.append(read_result(task_id, october_file))
+        print(f"task {task_id}: graph correct={graph.correct} rounds={graph.rounds} "
+              f"critic={graph.critic_calls} | smith correct={smith.correct} "
+              f"iterations={smith.rounds}", flush=True)
 
     yes_no = {True: "✅", False: "❌", None: "?"}
     lines = [
         "# Multi-agent (LangGraph) vs Agent Smith on MBPP",
         "",
-        f"Coder: `{CODER_MODEL}`. Critic: `{CRITIC_MODEL}`. Same 5 tasks, max 400 tokens per call,",
+        f"Coder: `{CODER_MODEL}`. Critic: `{CRITIC_MODEL}`. Tasks: `benchmark/tasks/{tasks}` "
+        f"({len(graph_rows)} of {len(task_ids)} done). Max 400 tokens per call,",
         "checked with the official grader. Cost = paid prices of BENCHMARK_REPORT.md (section 6.1).",
         "Generated by `agent_langgraph/benchmark_multi.py`.",
         "",
@@ -155,8 +185,7 @@ def main() -> None:
         "|---|---|---|---|---|---|---|",
         summary_row("Multi-agent: lightning coder + qwen critic", graph_rows),
         summary_row("Agent Smith + lightning (same small model)", smith_rows),
-        summary_row("Agent Smith + qwen (October, tools)", october_rows),
-    ]
+    ] + ([summary_row("Agent Smith + qwen (October, tools)", october_rows)] if october_rows else [])
     report = "\n".join(lines) + "\n"
     (OUT_DIR / "MULTI_AGENT_RESULTS.md").write_text(report)
     (OUT_DIR / "multi_agent_summary.json").write_text(json.dumps(

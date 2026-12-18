@@ -1,0 +1,29 @@
+{
+  "task_id": "103",
+  "benchmark": "mbpp",
+  "success": true,
+  "solution": "def eulerian_num(n, m):\n    \"\"\"Return the Eulerian number A(n, m).\"\"\"\n    if m < 0 or m >= n:\n        return 0\n    if n == 1:\n        return 1\n    # Use the recurrence: A(n, m) = (n - m) * A(n - 1, m - 1) + (m + 1) * A(n - 1, m)\n    # Build a 2D table bottom-up.\n    # We only need rows up to n.\n    table = [[0] * (n) for _ in range(n + 1)]\n    # Base row n = 1: A(1, 0) = 1\n    table[1][0] = 1\n    for i in range(2, n + 1):\n        for j in range(i):  # j from 0 to i-1\n            # A(i-1, j-1) contributes when j > 0\n            term1 = (i - j) * table[i - 1][j - 1] if j > 0 else 0\n            # A(i-1, j) contributes when j < i-1\n            term2 = (j + 1) * table[i - 1][j] if j < i - 1 else 0\n            table[i][j] = term1 + term2\n    return table[n][m]",
+  "iterations": 1,
+  "total_requests": 1,
+  "total_input_tokens": 129,
+  "total_output_tokens": 317,
+  "total_time_seconds": 4.482860936994257,
+  "steps": [
+    {
+      "step": 1,
+      "input_tokens": 129,
+      "output_tokens": 317,
+      "request_time_ms": 3176.884364002035,
+      "timestamp": "2026-12-18T13:41:30.299337",
+      "api_url": "https://openrouter.ai/api/v1",
+      "model_name": "nvidia/nemotron-3.5-lightning:free",
+      "llm_output": "```python\ndef eulerian_num(n, m):\n    \"\"\"Return the Eulerian number A(n, m).\"\"\"\n    if m < 0 or m >= n:\n        return 0\n    if n == 1:\n        return 1\n    # Use the recurrence: A(n, m) = (n - m) * A(n - 1, m - 1) + (m + 1) * A(n - 1, m)\n    # Build a 2D table bottom-up.\n    # We only need rows up to n.\n    table = [[0] * (n) for _ in range(n + 1)]\n    # Base row n = 1: A(1, 0) = 1\n    table[1][0] = 1\n    for i in range(2, n + 1):\n        for j in range(i):  # j from 0 to i-1\n            # A(i-1, j-1) contributes when j > 0\n            term1 = (i - j) * table[i - 1][j - 1] if j > 0 else 0\n            # A(i-1, j) contributes when j < i-1\n            term2 = (j + 1) * table[i - 1][j] if j < i - 1 else 0\n            table[i][j] = term1 + term2\n    return table[n][m]\n```",
+      "sandbox_input": "",
+      "sandbox_output": "",
+      "retries": 0
+    }
+  ],
+  "system_prompt": "You are an expert Python programmer.\nWrite the function that solves the task, with exactly the given signature.\nReply with ONE ```python code block and nothing else. Do not include the tests.",
+  "error": null,
+  "timestamp": "2026-12-18T13:41:31.602986"
+}

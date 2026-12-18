@@ -1,0 +1,2 @@
+[step 1] in=535 out=109 finish_reason='stop' retries=0 code_found=True unclosed_block=False
+[step 2] in=663 out=52 finish_reason='stop' retries=0 code_found=True unclosed_block=False
